@@ -227,8 +227,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding-right: max(18px, env(safe-area-inset-right, 0px));
   padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
 }
+/* 휴대폰: 창을 화면 위쪽에 띄움. Claude 앱에서는 페이지 아래쪽 일부가 화면 밖으로 나갈 수 있어서,
+   아래쪽 120px은 비워 두고 내용이 길면 창 안에서 스크롤 */
 @media (max-width: 640px) {
-  .sheet { width: 100%; max-height: 90%; margin: auto 0 0; border-radius: 18px 18px 0 0; }
+  .sheet {
+    width: auto;
+    margin: calc(env(safe-area-inset-top, 0px) + 8px) max(8px, env(safe-area-inset-right, 0px)) auto max(8px, env(safe-area-inset-left, 0px));
+    max-height: calc(100% - env(safe-area-inset-top, 0px) - 8px - 120px);
+    border-radius: 18px;
+  }
+  .sheet-inner { padding-bottom: 18px; }
 }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sheet-title { margin: 0; font-size: 18px; font-weight: 700; }
@@ -463,6 +471,10 @@ legend { padding: 0; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
   box-sizing: border-box; display: flex; align-items: center; gap: 12px;
   background: var(--ink); color: var(--bg); padding: 10px 12px 10px 16px; border-radius: 12px; font-size: 14px;
 }
+/* 휴대폰: 알림 막대도 화면 아래가 아니라 위쪽 메뉴 막대 바로 아래에 */
+@media (max-width: 640px) {
+  .toast { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + var(--topbar-h, 64px) + 8px); }
+}
 .toast span { min-width: 0; }
 .toast button { flex: none; background: transparent; border: 1px solid currentColor; border-radius: 8px; padding: 4px 10px; white-space: nowrap; }
 
@@ -685,6 +697,14 @@ legend { padding: 0; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
     const useFonts = () => { fontCss.media = 'all'; };
     if (fontCss.sheet) useFonts();
     else fontCss.addEventListener('load', useFonts, { once: true });
+  }
+  /* 휴대폰에서 알림 막대를 위쪽 메뉴 막대 바로 아래에 두려고, 메뉴 막대 높이를 재 둠 */
+  const topbarEl = document.querySelector('.topbar');
+  if (topbarEl) {
+    const setTopbarH = () => document.documentElement.style.setProperty('--topbar-h', `${Math.round(topbarEl.getBoundingClientRect().height)}px`);
+    setTopbarH();
+    if ('ResizeObserver' in window) new ResizeObserver(setTopbarH).observe(topbarEl);
+    else window.addEventListener('resize', setTopbarH);
   }
   const LS_TASKS = 'todo-compass.tasks.v1';
   const LS_TAB = 'todo-compass.tab';
