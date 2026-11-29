@@ -2,7 +2,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>할 일 나침반</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 글꼴 CSS(약 240KB)를 기다리지 않고 화면부터 그리도록 print로 받아 두었다가, 아래 스크립트에서 받아지는 대로 화면에 적용합니다 -->
+<link id="font-css" rel="stylesheet" media="print" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <style>
 /* Layout: 위에 붙어 있는 막대(이름·화면 전환·추가). 대시보드는 격자 — 숫자 타일 → 지금 할 일 + 앞으로 7일 → 큰 테마 카드 → 시행일별 보드. 트리 화면은 따로. */
 :root {
@@ -676,6 +679,13 @@ legend { padding: 0; margin-bottom: 6px; font-size: 13px; color: var(--muted); }
 <script>
 (() => {
   'use strict';
+  /* 글꼴 CSS가 받아지면 그때 화면에 적용 (받기 전에는 휴대폰 기본 글꼴로 먼저 보여 줌) */
+  const fontCss = document.getElementById('font-css');
+  if (fontCss) {
+    const useFonts = () => { fontCss.media = 'all'; };
+    if (fontCss.sheet) useFonts();
+    else fontCss.addEventListener('load', useFonts, { once: true });
+  }
   const LS_TASKS = 'todo-compass.tasks.v1';
   const LS_TAB = 'todo-compass.tab';
   const LS_VIEW = 'todo-compass.view';
