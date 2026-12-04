@@ -42,8 +42,9 @@ node server.js           # → http://localhost:3000
 ### 1) TMAP → `TMAP_APP_KEY`
 
 1. [SK open API](https://openapi.sk.com) 회원가입 · 로그인
-2. PRODUCTS → TMAP → 요금제에서 **Free(무료체험)** 선택
-3. 앱을 만들면 나오는 **앱 키(appKey)** 를 `.env`에 입력
+2. 위쪽 메뉴 **My Project** → 프로젝트 만들기 (이름은 아무거나)
+3. PRODUCTS → TMAP → API 사용요금 → **Free(무료체험)** "사용하기"
+4. My Project의 프로젝트 화면 **Key** 항목에서 **App Key** 복사 → `.env`에 입력
 
 - 자동차 경로안내 무료 한도: 하루 1,000건
   ([요금표](https://openapi.sk.com/products/calc?svcSeq=4&menuSeq=5))
@@ -54,9 +55,10 @@ node server.js           # → http://localhost:3000
 ### 2) 카카오 → `KAKAO_REST_API_KEY`
 
 1. [Kakao Developers](https://developers.kakao.com)에 카카오 계정으로 로그인
-2. 내 애플리케이션 → 애플리케이션 추가 (이름은 아무거나)
-3. 앱 키 메뉴의 **REST API 키**를 `.env`에 입력
-4. 제품 설정 → **카카오맵** → 사용 설정 **ON** (장소 검색에 필요)
+2. 오른쪽 위 **앱 → 앱 생성** → 앱 이름 입력 → 저장
+3. 만든 앱 → **플랫폼 키** → **REST API 키** 복사 → `.env`에 입력
+   ([앱 설정 문서](https://developers.kakao.com/docs/ko/app-setting/app))
+4. 같은 앱 설정에서 **카카오맵**을 찾아 사용 설정 **ON** (장소 검색에 필요)
    ([공지](https://devtalk.kakao.com/t/api/140875))
 
 - 자동차 길찾기는 공식 문서상 "제휴 파트너용"입니다.
@@ -71,10 +73,12 @@ node server.js           # → http://localhost:3000
 ### 3) 네이버 → `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET`
 
 1. [네이버 클라우드 플랫폼](https://www.ncloud.com) 회원가입 + 결제수단 등록
-2. 콘솔 → Services → Application Services → **Maps** → 이용 신청
-3. Application 등록 → API 목록에서 **Directions 5 체크**
+2. 콘솔 → Services → Application Services → **Maps** → 이용 신청 → 약관 동의
+   (옛 **AI·NAVER API** 메뉴가 아니라 **Maps** 메뉴입니다)
+3. **Application 등록** → API 목록에서 **Directions 5 체크**
    (체크 안 하면 429 오류)
-4. 인증 정보의 **Client ID / Client Secret**을 `.env`에 입력
+4. Application 목록의 **인증 정보** 버튼 → **Client ID / Client Secret**을 `.env`에 입력
+   ([Application 가이드](https://guide.ncloud-docs.com/docs/application-maps-app-vpc))
 
 - 요금: Directions 5는 **월 60,000건까지 무료**, 넘으면 건당 5원 (VAT 별도).
   무료 이용량은 대표 계정 1개(Maps를 처음 쓴 계정)에만 적용됩니다.
