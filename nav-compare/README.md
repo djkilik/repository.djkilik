@@ -42,9 +42,11 @@ node server.js           # → http://localhost:3000
 ### 1) TMAP → `TMAP_APP_KEY`
 
 1. [SK open API](https://openapi.sk.com) 회원가입 · 로그인
-2. 위쪽 메뉴 **My Project** → 프로젝트 만들기 (이름은 아무거나)
-3. PRODUCTS → TMAP → API 사용요금 → **Free(무료체험)** "사용하기"
-4. My Project의 프로젝트 화면 **Key** 항목에서 **App Key** 복사 → `.env`에 입력
+2. 메뉴 **PRODUCTS → 교통/위치 → TMAP**
+3. TMAP 페이지 아래쪽 **API 사용요금** → **Free(무료체험)** "사용하기"
+   ([요금제 가입 화면 바로가기](https://openapi.sk.com/products/calc?svcSeq=4&menuSeq=5))
+   - 프로젝트를 고르라는데 목록이 비어 있으면, **대시보드**에서 프로젝트를 먼저 만드세요.
+4. **대시보드** → 프로젝트 화면에서 **App Key** 복사 → `.env`에 입력
 
 - 자동차 경로안내 무료 한도: 하루 1,000건
   ([요금표](https://openapi.sk.com/products/calc?svcSeq=4&menuSeq=5))
