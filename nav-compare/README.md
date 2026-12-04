@@ -8,7 +8,34 @@
 - 각 카드의 버튼으로 해당 앱을 바로 열어 안내 시작 (휴대폰에 앱 설치 필요)
 - 출발지를 비워두면 현재 위치(GPS)에서 출발
 
-## 실행 방법
+## 휴대폰에서 쓰기 (Vercel에 올리기)
+
+PC를 켜 두지 않아도 휴대폰에서 언제든 쓰려면 인터넷에 올려야 합니다.
+[Vercel](https://vercel.com)은 개인·비상업용이면 무료이고, 웹사이트에서 클릭만으로 올릴 수 있습니다.
+
+1. [vercel.com](https://vercel.com) → **Sign Up** → **Continue with GitHub** (Hobby 선택)
+2. **Add New → Project** → 이 저장소(`repository.djkilik`) **Import**
+   - 목록에 안 보이면 GitHub 접근 권한을 허용하세요.
+3. **Root Directory** 옆 **Edit** → `nav-compare` 선택
+4. **Environment Variables**에 아래 5개 입력
+
+   | 이름 (Key) | 값 (Value) |
+   |---|---|
+   | `TMAP_APP_KEY` | TMAP App Key |
+   | `KAKAO_REST_API_KEY` | 카카오 REST API 키 |
+   | `NAVER_CLIENT_ID` | 네이버 Client ID |
+   | `NAVER_CLIENT_SECRET` | 네이버 Client Secret |
+   | `ACCESS_CODE` | 직접 정한 비밀번호 (예: 숫자 6자리) |
+
+5. **Deploy** → 끝나면 `https://○○○.vercel.app` 주소가 나옵니다.
+6. 휴대폰에서 그 주소를 열고 → 접근 코드 입력 (처음 한 번만) → **홈 화면에 추가**
+
+- 배포한 뒤에 키를 넣거나 바꿨다면, **Settings → Environment Variables**에서 고치고
+  **Deployments**에서 최신 배포를 **Redeploy** 해야 반영됩니다.
+- `ACCESS_CODE`는 남이 주소를 알아내도 내 API 사용량을 쓰지 못하게 막는 비밀번호입니다.
+  넣지 않으면 누구나 쓸 수 있으니 꼭 넣으세요.
+
+## PC에서 실행 (테스트용)
 
 필요한 것: Node.js 18 이상 (추가 설치 패키지 없음)
 
@@ -24,8 +51,7 @@ node server.js           # → http://localhost:3000
 - `.env` 파일은 git에 올라가지 않게 막아 두었습니다. 키는 다른 사람에게 보여주지 마세요.
 
 > 휴대폰에서 현재 위치를 쓰려면 브라우저 정책상 **HTTPS** 주소가 필요합니다.
-> 집 PC에서 돌린다면 Cloudflare Tunnel·ngrok 같은 도구로 HTTPS 주소를 만들거나,
-> Render·Railway·Fly.io 같은 곳에 배포하세요.
+> PC에서 실행한 주소(http://…)로는 휴대폰 위치를 못 씁니다. 휴대폰용은 위의 Vercel 방법을 쓰세요.
 
 ## API 키 발급 방법
 
@@ -115,8 +141,12 @@ node server.js           # → http://localhost:3000
 
 ```
 nav-compare/
-├── server.js          # API 프록시 + 3사 응답을 같은 형식으로 정리 + 데모 모드
+├── lib/core.js        # 핵심 로직: 3사 API 호출, 결과 정리, 데모 모드, 접근 코드 확인
+├── api/*.js           # Vercel에서 실행되는 함수 (config, search, routes)
+├── server.js          # PC에서 실행하는 서버 (node server.js)
+├── vercel.json        # Vercel 설정 (public 폴더를 화면으로 사용)
 ├── public/index.html  # 화면 (검색, 지도, 비교 카드)
+├── public/icon*.png, manifest.webmanifest  # 홈 화면 아이콘·앱 이름
 ├── public/vendor/     # Leaflet
-└── .env.example       # API 키 템플릿
+└── .env.example       # API 키 템플릿 (PC 실행용)
 ```

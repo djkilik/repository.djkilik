@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>네비 3사 비교</title>
 <meta name="theme-color" content="#111827">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="네비비교">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
   :root {
@@ -100,6 +106,24 @@ function getCss(v) { return getComputedStyle(document.documentElement).getProper
 const state = { from: null, to: null, me: null };
 const $ = id => document.getElementById(id);
 
+// 서버 API 호출. 접근 코드(ACCESS_CODE)가 설정된 경우 한 번 입력받아 이 기기에 기억합니다.
+const CODE_KEY = 'navcompare.accessCode';
+let accessCode = '';
+try { accessCode = localStorage.getItem(CODE_KEY) || ''; } catch { /* 저장소를 못 쓰는 환경 */ }
+async function api(path, retried = false) {
+  const res = await fetch(path, { headers: accessCode ? { 'x-access-code': accessCode } : {} });
+  const data = await res.json().catch(() => ({ error: `서버 응답 오류 (HTTP ${res.status})` }));
+  if (res.status === 401 && data.needCode && !retried) {
+    const code = prompt('접근 코드를 입력하세요');
+    if (code && code.trim()) {
+      accessCode = code.trim();
+      try { localStorage.setItem(CODE_KEY, accessCode); } catch { /* 저장 실패해도 이번 실행에는 사용 */ }
+      return api(path, true);
+    }
+  }
+  return data;
+}
+
 // 지도
 // 지도 (Leaflet 로드 실패 시에도 비교 기능은 동작)
 const noop = () => {};
@@ -116,13 +140,14 @@ if (window.L) {
 }
 
 // 데모 모드 안내
-fetch('/api/config').then(r => r.json()).then(({ providers }) => {
+api('/api/config').then(({ providers }) => {
+  if (!providers) return;
   const off = Object.entries(providers).filter(([, ok]) => !ok).map(([p]) => P[p].label);
   if (off.length === 3) {
     $('demoNote').hidden = false;
     $('demoNote').textContent =
       '⚠️ API 키가 아직 없어 모든 결과가 가상의 데모 데이터입니다. ' +
-      'README의 안내대로 .env 파일에 키를 넣으면 실제 경로가 표시됩니다.';
+      'README의 안내대로 키를 넣으면 실제 경로가 표시됩니다.';
   } else if (off.length) {
     $('demoNote').hidden = false;
     $('demoNote').textContent = `🔑 API 키 미등록: ${off.join(', ')} (비교에서 제외)`;
@@ -163,7 +188,7 @@ function bindSearch(inputId, suggId, key) {
       const near = state.me ? `&x=${state.me.x}&y=${state.me.y}` : '';
       let places;
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}${near}`).then(r => r.json());
+        const res = await api(`/api/search?q=${encodeURIComponent(q)}${near}`);
         if (res.error) throw new Error(res.error);
         places = res.places || [];
       } catch (err) {
@@ -201,7 +226,7 @@ async function compare() {
   $('go').disabled = true; $('go').textContent = '경로 찾는 중…';
   $('summary').textContent = ''; $('cards').innerHTML = '';
   try {
-    const { results, error } = await fetch(`/api/routes?sx=${s.x}&sy=${s.y}&ex=${e.x}&ey=${e.y}`).then(r => r.json());
+    const { results, error } = await api(`/api/routes?sx=${s.x}&sy=${s.y}&ex=${e.x}&ey=${e.y}`);
     if (error || !results) throw new Error(error || '서버 응답 오류');
     render(results, s, e);
   } catch (err) {
