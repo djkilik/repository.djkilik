@@ -6,6 +6,8 @@
 // - ACCESS_CODE 를 설정하면, 그 코드를 아는 사람만 검색·경로 비교를 쓸 수 있습니다.
 'use strict';
 
+const crypto = require('crypto');
+
 // ───────────────────────── 설정 ─────────────────────────
 // 환경변수는 요청 때마다 읽습니다. (Vercel에서 값을 바꾸고 다시 배포해도 바로 반영)
 function readKeys() {
@@ -21,6 +23,31 @@ function readKeys() {
 
 function providersOf(k) {
   return { tmap: !!k.tmap, naver: !!(k.naverId && k.naverSecret), kakao: !!k.kakao };
+}
+
+// ───────────────────────── 접근 코드 ─────────────────────────
+// 브라우저는 한글 같은 글자를 HTTP 헤더에 그대로 넣지 못합니다. (사파리는 "Type error")
+// 그래서 화면에서는 encodeURIComponent 로 바꿔 보내고, 여기서 되돌려 비교합니다.
+// 예전 방식(인코딩 없이 보낸 영문·숫자 코드)도 그대로 통과합니다.
+function normCode(s) {
+  return String(s || '').normalize('NFKC').trim(); // 전각 숫자(１２３)·자모 조합 차이를 맞춤
+}
+function decodeCodeHeader(raw) {
+  const s = String(raw || '');
+  try { return decodeURIComponent(s); } catch { return s; }
+}
+function sameText(a, b) {
+  const ha = crypto.createHash('sha256').update(a).digest();
+  const hb = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(ha, hb);
+}
+// expected: Vercel 등에 넣은 ACCESS_CODE 값, given: 요청 헤더 x-access-code 값
+function codeMatches(given, expected) {
+  const g = normCode(decodeCodeHeader(given));
+  if (!g) return false;
+  const e = normCode(expected);
+  const unquoted = normCode(e.replace(/^(["'])(.*)\1$/, '$2')); // 값에 따옴표까지 넣은 경우
+  return sameText(g, e) || sameText(g, unquoted);
 }
 
 // 네이버 클라우드 새 Maps 상품의 Directions 5 주소.
@@ -180,13 +207,16 @@ function demoRoute(provider, s, e) {
 async function handleApi(pathname, params, headers = {}) {
   const k = readKeys();
   const has = providersOf(k);
+  const locked = !!k.accessCode;
+  const codeOk = !locked || codeMatches(headers['x-access-code'], k.accessCode);
 
+  // codeOk: 보낸 접근 코드가 맞는지 (화면에서 코드 입력칸을 보여줄지 정할 때 사용, API 사용량 없음)
   if (pathname === '/api/config') {
-    return { status: 200, body: { providers: has, locked: !!k.accessCode } };
+    return { status: 200, body: { providers: has, locked, codeOk } };
   }
 
   // 접근 코드가 설정돼 있으면, 맞는 코드를 보낸 요청만 처리합니다.
-  if (k.accessCode && String(headers['x-access-code'] || '').trim() !== k.accessCode) {
+  if (!codeOk) {
     return { status: 401, body: { error: '접근 코드가 맞지 않습니다', needCode: true } };
   }
 
@@ -280,4 +310,4 @@ function haversine(a, b) {
 function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function mulberry32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-module.exports = { handleApi, vercelHandler, sendJson, readKeys, providersOf };
+module.exports = { handleApi, vercelHandler, sendJson, readKeys, providersOf, codeMatches };

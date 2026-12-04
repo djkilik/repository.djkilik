@@ -61,11 +61,27 @@
   .skip { color: var(--sub); font-size: 14px; margin-top: 6px; }
   .card.skipped { opacity: .65; }
   footer { font-size: 12px; color: var(--sub); margin: 24px 2px; line-height: 1.6; }
+  footer a { color: var(--sub); }
+  .codebox { margin-bottom: 12px; }
+  .codebox form { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .codebox input { flex: 1; min-width: 0; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); outline: none; }
+  .codebox .btn.primary { width: auto; margin-top: 0; padding: 10px 16px; }
+  .codemsg { display: block; font-size: 13px; color: var(--sub); margin-top: 8px; line-height: 1.5; }
+  .codemsg.bad { color: #dc2626; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>🚗 네비 3사 경로 비교</h1>
+
+  <div class="panel codebox" id="codePanel" hidden>
+    <b>🔒 접근 코드를 입력하세요</b>
+    <form id="codeForm" autocomplete="off">
+      <input id="codeInput" type="text" placeholder="접근 코드" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="btn primary" id="codeBtn" type="submit">확인</button>
+    </form>
+    <small class="codemsg" id="codeMsg"></small>
+  </div>
 
   <div class="panel">
     <div class="field">
@@ -91,6 +107,7 @@
     결과는 각 사의 공개 API(TMAP API · 네이버 클라우드 Directions 5 · 카카오모빌리티 길찾기)
     기준이며, 실제 앱 안내와 조금 다를 수 있습니다. 실시간 교통 상황에 따라 매번 달라질 수 있습니다.<br>
     지도 © OpenStreetMap contributors
+    <div id="codeReset" hidden><a href="#">🔑 접근 코드 다시 입력</a></div>
   </footer>
 </div>
 
@@ -106,23 +123,84 @@ function getCss(v) { return getComputedStyle(document.documentElement).getProper
 const state = { from: null, to: null, me: null };
 const $ = id => document.getElementById(id);
 
-// 서버 API 호출. 접근 코드(ACCESS_CODE)가 설정된 경우 한 번 입력받아 이 기기에 기억합니다.
+// 서버 API 호출. 접근 코드(ACCESS_CODE)가 설정된 경우, 화면 위 입력칸에서 한 번 입력받아 이 기기에 기억합니다.
 const CODE_KEY = 'navcompare.accessCode';
+const CODE_HELP = '처음 한 번만 넣으면 이 기기에 기억됩니다.';
 let accessCode = '';
 try { accessCode = localStorage.getItem(CODE_KEY) || ''; } catch { /* 저장소를 못 쓰는 환경 */ }
-async function api(path, retried = false) {
-  const res = await fetch(path, { headers: accessCode ? { 'x-access-code': accessCode } : {} });
+
+// 한글 등은 HTTP 헤더에 그대로 넣을 수 없어서(사파리는 "Type error") 인코딩해서 보냅니다.
+function codeHeaders(code) {
+  try { return code ? { 'x-access-code': encodeURIComponent(code) } : {}; } catch { return {}; }
+}
+function saveCode(code) {
+  accessCode = code;
+  try { if (code) localStorage.setItem(CODE_KEY, code); else localStorage.removeItem(CODE_KEY); } catch { /* 저장 실패해도 이번 실행에는 사용 */ }
+}
+
+async function api(path) {
+  const used = accessCode;
+  let res;
+  try {
+    res = await fetch(path, { headers: codeHeaders(used) });
+  } catch {
+    return { error: '서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.' };
+  }
   const data = await res.json().catch(() => ({ error: `서버 응답 오류 (HTTP ${res.status})` }));
-  if (res.status === 401 && data.needCode && !retried) {
-    const code = prompt('접근 코드를 입력하세요');
-    if (code && code.trim()) {
-      accessCode = code.trim();
-      try { localStorage.setItem(CODE_KEY, accessCode); } catch { /* 저장 실패해도 이번 실행에는 사용 */ }
-      return api(path, true);
-    }
+  if (res.status === 401 && data.needCode) {
+    if (used !== accessCode) return api(path); // 그사이 새 코드를 넣었으면 새 코드로 다시 요청
+    if (used) saveCode('');                    // 틀린 코드는 기억하지 않음
+    showCodePanel(used ? '접근 코드가 맞지 않습니다. 다시 입력하세요.' : '');
+    return { error: '먼저 화면 위에서 접근 코드를 입력하세요', needCode: true };
   }
   return data;
 }
+
+// 접근 코드 입력칸
+function setCodeMsg(text, bad) {
+  $('codeMsg').textContent = text;
+  $('codeMsg').classList.toggle('bad', !!bad);
+}
+function showCodePanel(msg) {
+  const wasHidden = $('codePanel').hidden;
+  $('codePanel').hidden = false;
+  $('codeReset').hidden = true;
+  setCodeMsg(msg || CODE_HELP, !!msg);
+  if (wasHidden) $('codePanel').scrollIntoView({ block: 'nearest' });
+}
+async function submitCode() {
+  const code = $('codeInput').value.trim();
+  if (!code) { setCodeMsg('접근 코드를 입력하세요.', true); return; }
+  $('codeBtn').disabled = true;
+  setCodeMsg('확인 중…');
+  let cfg = null;
+  try {
+    const res = await fetch('/api/config', { headers: codeHeaders(code) });
+    cfg = await res.json();
+  } catch { /* 아래에서 안내 */ }
+  $('codeBtn').disabled = false;
+  if (!cfg) { setCodeMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.', true); return; }
+  if (cfg.codeOk === false) {
+    setCodeMsg('접근 코드가 맞지 않습니다. 한/영 전환 · 대소문자 · 띄어쓰기를 확인하세요.', true);
+    return;
+  }
+  saveCode(code);
+  $('codeInput').value = '';
+  $('codeInput').blur();
+  $('codePanel').hidden = true;
+  $('codeReset').hidden = false;
+  // 코드 때문에 막혔던 검색어가 있으면 다시 검색
+  for (const id of ['to', 'from']) {
+    if ($(id).value.trim() && !state[id]) $(id).dispatchEvent(new Event('input'));
+  }
+}
+$('codeForm').addEventListener('submit', e => { e.preventDefault(); submitCode(); });
+$('codeReset').querySelector('a').addEventListener('click', e => {
+  e.preventDefault();
+  saveCode('');
+  showCodePanel('');
+  $('codeInput').focus();
+});
 
 // 지도
 // 지도 (Leaflet 로드 실패 시에도 비교 기능은 동작)
@@ -140,8 +218,17 @@ if (window.L) {
 }
 
 // 데모 모드 안내
-api('/api/config').then(({ providers }) => {
+api('/api/config').then(cfg => {
+  const { providers } = cfg;
   if (!providers) return;
+  // 접근 코드: 저장된 코드가 맞으면 그대로 쓰고, 없거나 틀리면 입력칸을 보여줍니다.
+  if (cfg.locked && cfg.codeOk === false) {
+    const hadCode = !!accessCode;
+    if (hadCode) saveCode('');
+    showCodePanel(hadCode ? '저장된 접근 코드가 맞지 않습니다. 다시 입력하세요.' : '');
+  } else if (cfg.locked) {
+    $('codeReset').hidden = false;
+  }
   const off = Object.entries(providers).filter(([, ok]) => !ok).map(([p]) => P[p].label);
   if (off.length === 3) {
     $('demoNote').hidden = false;
@@ -189,11 +276,11 @@ function bindSearch(inputId, suggId, key) {
       let places;
       try {
         const res = await api(`/api/search?q=${encodeURIComponent(q)}${near}`);
-        if (res.error) throw new Error(res.error);
+        if (res.error) throw Object.assign(new Error(res.error), { needCode: !!res.needCode });
         places = res.places || [];
       } catch (err) {
         box.innerHTML = '<div><small></small></div>';
-        box.querySelector('small').textContent = '장소 검색 오류: ' + err.message;
+        box.querySelector('small').textContent = err.needCode ? '🔒 ' + err.message : '장소 검색 오류: ' + err.message;
         box.hidden = false;
         return;
       }
