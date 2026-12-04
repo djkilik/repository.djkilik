@@ -128,6 +128,14 @@ node server.js           # → http://localhost:3000
 
 장소 검색은 카카오 키가 있으면 카카오 로컬 API, 없으면 TMAP POI 검색을 씁니다.
 
+- 카카오 키가 있으면 **장소 이름**(예: 망포역)과 **주소·지역명**(예: 망포동, 영통로 200)을 모두 찾습니다.
+  - 키워드(장소) 검색은 질의어에서 지역명을 따로 떼어 내고 찾기 때문에, 지역명만 넣으면 결과가 없을 수 있습니다.
+    ([키워드 검색 문서](https://developers.kakao.com/docs/latest/ko/local/dev-guide#search-by-keyword))
+  - 그래서 주소처럼 보이거나 키워드 결과가 없으면 **주소 검색**도 함께 씁니다.
+    ([주소 검색 문서](https://developers.kakao.com/docs/latest/ko/local/dev-guide#address-coord))
+- 동 이름처럼 넓은 지역을 고르면, 카카오가 알려주는 그 지역의 대표 지점까지 경로를 비교합니다.
+  목록에는 "주소 · … (지역 대표 지점)"으로 표시됩니다.
+
 ## 알아둘 점
 
 - **공개 API ≠ 실제 앱.** 세 회사 모두 개발자용 API를 제공하지만, 휴대폰 앱이 쓰는

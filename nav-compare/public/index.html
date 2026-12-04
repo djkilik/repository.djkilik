@@ -290,7 +290,7 @@ function bindSearch(inputId, suggId, key) {
         const d = document.createElement('div');
         d.innerHTML = `<b></b><small></small>`;
         d.querySelector('b').textContent = p.name;
-        d.querySelector('small').textContent = p.address || '';
+        d.querySelector('small').textContent = [p.kind === 'addr' ? '주소' : '', p.address].filter(Boolean).join(' · ');
         d.onclick = () => { state[key] = p; input.value = p.name; box.hidden = true; updateGo(); if (key === 'to') compare(); };
         box.appendChild(d);
       }
