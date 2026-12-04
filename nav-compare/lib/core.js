@@ -141,16 +141,8 @@ const ROUTERS = { tmap: routeTmap, naver: routeNaver, kakao: routeKakao };
 // ───────────────────────── 장소 검색 ─────────────────────────
 
 async function searchPlaces(k, has, q, near) {
-  if (has.kakao) {
-    let url = `https://dapi.kakao.com/v2/local/search/keyword.json?size=10&query=${encodeURIComponent(q)}`;
-    if (near) url += `&x=${near.x}&y=${near.y}&sort=accuracy`;
-    const res = await fetchJson(url, { headers: { Authorization: `KakaoAK ${k.kakao}` } });
-    return (res.documents || []).map(d => ({
-      name: d.place_name,
-      address: d.road_address_name || d.address_name,
-      x: Number(d.x), y: Number(d.y),
-    }));
-  }
+  if ((has.kakao || has.tmap) && !q.trim()) return [];
+  if (has.kakao) return searchKakao(k, q, near);
   if (has.tmap) {
     const url = `https://apis.openapi.sk.com/tmap/pois?version=1&count=10&reqCoordType=WGS84GEO&resCoordType=WGS84GEO&searchKeyword=${encodeURIComponent(q)}`;
     const res = await fetchJson(url, { headers: { appKey: k.tmap, Accept: 'application/json' } });
@@ -163,6 +155,76 @@ async function searchPlaces(k, has, q, near) {
   }
   // 데모용 장소 목록
   return DEMO_PLACES.filter(p => (p.name + p.address).includes(q.trim()) || !q.trim());
+}
+
+// 카카오: 장소(키워드) 검색 + 주소 검색
+// 키워드 검색은 "장소"를 찾는 API라서, '망포동'처럼 지역명·주소만 넣으면 결과가 없을 수 있습니다.
+// (질의어에서 지역명을 따로 떼어 내고 남은 키워드로 찾음 → meta.same_name)
+// 그래서 주소처럼 보이거나 키워드 결과가 비면 주소 검색(search/address)도 함께 씁니다.
+async function searchKakao(k, q, near) {
+  const headers = { Authorization: `KakaoAK ${k.kakao}` };
+  let kwUrl = `https://dapi.kakao.com/v2/local/search/keyword.json?size=10&query=${encodeURIComponent(q)}`;
+  if (near) kwUrl += `&x=${near.x}&y=${near.y}&sort=accuracy`;
+  const adUrl = `https://dapi.kakao.com/v2/local/search/address.json?size=10&query=${encodeURIComponent(q)}`;
+  const settle = p => p.then(value => ({ ok: true, value }), reason => ({ ok: false, reason }));
+
+  const addrLike = looksLikeAddress(q);
+  const kwP = settle(fetchJson(kwUrl, { headers }));
+  let adP = addrLike ? settle(fetchJson(adUrl, { headers })) : null; // 주소처럼 보이면 동시에 요청
+  const kw = await kwP;
+  const kwDocs = kw.ok ? kw.value.documents || [] : [];
+  const sameName = kw.ok && kw.value.meta && kw.value.meta.same_name;
+  const regionOnly = !!(sameName && sameName.region && sameName.region.length && !String(sameName.keyword || '').trim());
+  if (!adP && (!kwDocs.length || regionOnly)) adP = settle(fetchJson(adUrl, { headers }));
+  const ad = adP ? await adP : { ok: true, value: { documents: [] } };
+  if (!kw.ok && !ad.ok) throw kw.reason;
+
+  const places = kwDocs.map(d => ({
+    name: d.place_name,
+    address: d.road_address_name || d.address_name,
+    x: Number(d.x), y: Number(d.y),
+  }));
+  let addrs = (ad.ok ? ad.value.documents || [] : []).map(kakaoAddressToPlace);
+  if (near) addrs.sort((a, b) => haversine(near, a) - haversine(near, b)); // '중앙동'처럼 여러 곳이면 가까운 곳부터
+  addrs = addrs.slice(0, 5);
+  const merged = addrLike || regionOnly ? [...addrs, ...places] : [...places, ...addrs];
+  return uniquePlaces(merged).slice(0, 12);
+}
+
+// '망포동', '영통로', '망포동 123-4', '영통로 200', '수원시 영통구 망포동' 처럼 주소·지역명으로 보이는지
+function looksLikeAddress(q) {
+  return /(동|읍|면|리|로|길|가)(\s*\d+(-\d+)?)?$/.test(q.trim());
+}
+
+// 카카오 주소 검색 결과 1건 → 목록 항목
+//  REGION(지명: 망포동) · ROAD(도로명만: 영통로) → 그 지역·도로의 대표 지점
+//  REGION_ADDR(지번 주소) · ROAD_ADDR(도로명 주소) → 그 주소의 건물
+function kakaoAddressToPlace(d) {
+  const road = d.road_address || null;
+  const jibun = d.address || null;
+  const full = d.address_name || (road && road.address_name) || (jibun && jibun.address_name) || '';
+  const base = { kind: 'addr', x: Number(d.x), y: Number(d.y) };
+  if (d.address_type === 'REGION' || d.address_type === 'ROAD') {
+    return { ...base, name: full.split(' ').pop() || full, address: `${full} (지역 대표 지점)` };
+  }
+  const roadName = road && road.address_name;
+  const jibunName = jibun && jibun.address_name;
+  const building = road && road.building_name;
+  const name = building || roadName || full;
+  const sub = building ? (roadName || jibunName || '') : (jibunName && jibunName !== name ? jibunName : '');
+  return { ...base, name, address: sub };
+}
+
+// 좌표가 없는 항목은 빼고, 같은 이름·같은 위치는 한 번만
+function uniquePlaces(list) {
+  const seen = new Set();
+  return list.filter(p => {
+    if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !p.x || !p.y || !p.name) return false;
+    const key = `${p.name}|${p.x.toFixed(4)}|${p.y.toFixed(4)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 const DEMO_PLACES = [
