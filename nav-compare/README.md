@@ -7,6 +7,7 @@
 - 가장 빠른 경로, 가장 짧은 경로, 통행료가 가장 싼 경로에 배지 표시
 - 각 카드의 버튼으로 해당 앱을 바로 열어 안내 시작 (휴대폰에 앱 설치 필요)
 - 출발지를 비워두면 현재 위치(GPS)에서 출발
+- 아이폰 **단축어 위젯**으로 자주 가는 곳을 한 번에 비교 (아래 📌 위젯 · 바로가기)
 
 ## 휴대폰에서 쓰기 (Vercel에 올리기)
 
@@ -136,6 +137,36 @@ node server.js           # → http://localhost:3000
 - 동 이름처럼 넓은 지역을 고르면, 카카오가 알려주는 그 지역의 대표 지점까지 경로를 비교합니다.
   목록에는 "주소 · … (지역 대표 지점)"으로 표시됩니다.
 
+## 📌 위젯 · 바로가기 (아이폰 단축어)
+
+웹앱은 아이폰 위젯을 직접 만들 수 없어서, 아이폰 기본 앱인 **단축어**의 위젯을 씁니다.
+위젯을 누르면 아래 주소가 열리고, 지금 위치에서 바로 비교를 시작합니다.
+
+| 주소 | 동작 |
+|---|---|
+| `/?to=인천대공원&name=공원` | 열 때마다 검색어로 **새로 검색**해서<br>첫 번째 결과로 비교 |
+| `/?name=집&lat=37.12345&lng=127.12345` | 폰 GPS로 저장한 위치<br>(집·회사 등)로 비교 |
+
+- 화면 아래 **📌 위젯 · 바로가기 만들기**에서 주소를 만들고 복사합니다.
+- 단축어 앱: **동작 추가 → URL 열기** → 주소 붙여넣기
+  → **이름 변경**(예: 집 비교) → **완료**
+- 홈 화면 빈 곳 길게 누르기 → **편집 → 위젯 추가 → 단축어** → **위젯 추가**
+  → 위젯을 길게 눌러 **위젯 편집**에서 만든 단축어 고르기
+- "시리야, 집 비교"처럼 단축어 이름을 말해도 실행됩니다.
+- 단축어는 사파리로 열립니다. 홈 화면 앱과 저장 공간이 따로라서,
+  사파리에서 처음 한 번은 접근 코드를 다시 넣어야 할 수 있습니다.
+- 카카오 정책에 맞춰 검색 결과(장소 이름·좌표)는 주소에 넣지 않습니다.
+  주소에는 사용자가 직접 쓴 검색어·이름과 폰 GPS 좌표만 들어갑니다.
+- 근거:
+  [단축어 위젯](https://support.apple.com/ko-kr/guide/shortcuts/apd029b36d05/ios) ·
+  [단축어 만들기](https://support.apple.com/ko-kr/guide/shortcuts/apd84c576f8c/ios) ·
+  [URL 열기 동작](https://support.apple.com/ko-kr/guide/shortcuts/apd621a1ad7a/ios) ·
+  [단축어 URL 스킴](https://support.apple.com/ko-kr/guide/shortcuts/apda283236d7/ios) ·
+  [Siri로 실행](https://support.apple.com/ko-kr/guide/shortcuts/apd07c25bb38/ios) ·
+  [아이폰 위젯 추가](https://support.apple.com/ko-kr/guide/iphone/iphb8f1bf206/ios) ·
+  [카카오 데브톡 152308 (저장 범위)](https://devtalk.kakao.com/t/api-1/152308) ·
+  [WebKit 버그 181849 (저장 공간 분리)](https://bugs.webkit.org/show_bug.cgi?id=181849)
+
 ## 알아둘 점
 
 - **공개 API ≠ 실제 앱.** 세 회사 모두 개발자용 API를 제공하지만, 휴대폰 앱이 쓰는
@@ -158,7 +189,7 @@ nav-compare/
 ├── api/*.js           # Vercel에서 실행되는 함수 (config, search, routes)
 ├── server.js          # PC에서 실행하는 서버 (node server.js)
 ├── vercel.json        # Vercel 설정 (public 폴더를 화면으로 사용)
-├── public/index.html  # 화면 (검색, 지도, 비교 카드)
+├── public/index.html  # 화면 (검색, 지도, 비교 카드, 📌 바로가기)
 ├── public/icon*.png, manifest.webmanifest  # 홈 화면 아이콘·앱 이름
 ├── public/vendor/     # Leaflet
 └── .env.example       # API 키 템플릿 (PC 실행용)
