@@ -68,6 +68,25 @@
   .codebox .btn.primary { width: auto; margin-top: 0; padding: 10px 16px; }
   .codemsg { display: block; font-size: 13px; color: var(--sub); margin-top: 8px; line-height: 1.5; }
   .codemsg.bad { color: #dc2626; }
+  /* 바로가기(위젯) */
+  [hidden] { display: none !important; }
+  .scnote { font-size: 14px; margin: 10px 2px 0; line-height: 1.5; white-space: pre-line; }
+  #scMsg { white-space: pre-line; margin-top: 0; }
+  .scnote.bad { color: #dc2626; }
+  details.scpanel { margin-top: 16px; }
+  details.scpanel summary { cursor: pointer; font-weight: 600; font-size: 15px; padding: 2px 0; }
+  .scbody { margin-top: 10px; display: grid; gap: 10px; }
+  .scbody p { margin: 0; font-size: 14px; line-height: 1.6; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg label { flex: 1 1 140px; display: flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; font-size: 14px; cursor: pointer; }
+  .seg label:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .scbody input[type=text], .scbody textarea { width: 100%; font-size: 16px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); outline: none; font-family: inherit; }
+  .scbody textarea { font-size: 13px; resize: none; word-break: break-all; }
+  .scbody small { display: block; color: var(--sub); font-size: 13px; line-height: 1.5; margin-top: 4px; }
+  .scbody .btn.primary { margin-top: 0; }
+  .scbtns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .scbtns .btn { flex: 1 1 auto; text-align: center; text-decoration: none; }
+  .steps { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; }
 </style>
 </head>
 <body>
@@ -97,11 +116,60 @@
     </div>
     <button class="btn primary" id="go" disabled>경로 비교하기</button>
   </div>
+  <div class="scnote" id="scNote" hidden></div>
 
   <div class="notice warn" id="demoNote" hidden></div>
   <div id="map"></div>
   <div class="summary" id="summary"></div>
   <div class="cards" id="cards"></div>
+
+  <details class="panel scpanel" id="scPanel">
+    <summary>📌 위젯 · 바로가기 만들기</summary>
+    <div class="scbody">
+      <p>자주 가는 곳을 등록해 두면, 아이폰 홈 화면의 <b>단축어 위젯</b>을
+        한 번 눌러 지금 위치에서 그곳까지 바로 비교할 수 있어요.</p>
+      <div class="seg">
+        <label><input type="radio" name="scKind" value="q" checked> 🔎 검색어로</label>
+        <label><input type="radio" name="scKind" value="xy"> 📍 지금 있는 곳 (집·회사)</label>
+      </div>
+      <div id="scQBox">
+        <input type="text" id="scQuery" placeholder="목적지 검색어 (예: 인천대공원)" maxlength="100" autocomplete="off">
+        <small>열 때마다 이 검색어로 새로 검색해서, 첫 번째 결과로 비교해요.<br>
+          이름을 정확히 쓸수록 원하는 곳이 첫 번째로 나와요.</small>
+      </div>
+      <div id="scXYBox" hidden>
+        <small>지금 이 폰의 GPS 위치를 목적지로 씁니다.<br>
+          집이나 회사에 있을 때 만드세요.</small>
+      </div>
+      <input type="text" id="scName" placeholder="이름 (예: 집, 회사)" maxlength="20" autocomplete="off">
+      <button class="btn primary" id="scMake" type="button">바로가기 주소 만들기</button>
+      <small class="codemsg" id="scMsg" hidden></small>
+      <div class="scbody" id="scOut" hidden>
+        <textarea id="scUrl" rows="3" readonly></textarea>
+        <div class="scbtns">
+          <button class="btn" id="scCopy" type="button">📋 주소 복사</button>
+          <a class="btn" id="scTest" href="#">▶️ 지금 열어보기</a>
+          <a class="btn" href="shortcuts://create-shortcut">⚙️ 단축어 앱 열기</a>
+        </div>
+        <ol class="steps">
+          <li><b>📋 주소 복사</b>를 누릅니다.</li>
+          <li><b>⚙️ 단축어 앱 열기</b> → <b>동작 추가</b><br>
+            → 검색칸에 <b>URL 열기</b> 입력 → 고르기<br>
+            → <b>URL</b> 자리를 눌러 붙여넣기</li>
+          <li>맨 위 <b>새로운 단축어</b> → <b>이름 변경</b><br>
+            → <b>집 비교</b>처럼 입력 → <b>완료</b></li>
+          <li>홈 화면 빈 곳을 길게 누르기 → <b>편집</b><br>
+            → <b>위젯 추가</b> → <b>단축어</b> → 크기 고르기<br>
+            → <b>위젯 추가</b></li>
+          <li>위젯을 길게 누르기 → <b>위젯 편집</b><br>
+            → 방금 만든 단축어 고르기</li>
+        </ol>
+        <small>“시리야, 집 비교”라고 말해도 실행돼요.<br>
+          단축어는 사파리로 열려요. 사파리는 홈 화면 앱과 저장 공간이 따로라서,
+          처음 한 번은 접근 코드를 다시 물어볼 수 있어요.</small>
+      </div>
+    </div>
+  </details>
 
   <footer>
     결과는 각 사의 공개 API(TMAP API · 네이버 클라우드 Directions 5 · 카카오모빌리티 길찾기)
@@ -122,6 +190,8 @@ function getCss(v) { return getComputedStyle(document.documentElement).getProper
 
 const state = { from: null, to: null, me: null };
 const $ = id => document.getElementById(id);
+const lastQuery = { to: '' };  // 도착지 칸에 사용자가 직접 친 검색어 (검색 결과 이름이 아님)
+let pendingShortcut = false;   // 접근 코드 때문에 멈춘 바로가기가 있는지
 
 // 서버 API 호출. 접근 코드(ACCESS_CODE)가 설정된 경우, 화면 위 입력칸에서 한 번 입력받아 이 기기에 기억합니다.
 const CODE_KEY = 'navcompare.accessCode';
@@ -189,10 +259,14 @@ async function submitCode() {
   $('codeInput').blur();
   $('codePanel').hidden = true;
   $('codeReset').hidden = false;
-  // 코드 때문에 막혔던 검색어가 있으면 다시 검색
+  // 코드 때문에 막혔던 바로가기는 이어서 실행하고, 검색어가 있으면 다시 검색
+  const resume = pendingShortcut;
+  pendingShortcut = false;
   for (const id of ['to', 'from']) {
+    if (resume && id === 'to') continue;
     if ($(id).value.trim() && !state[id]) $(id).dispatchEvent(new Event('input'));
   }
+  if (resume) runShortcut(true);
 }
 $('codeForm').addEventListener('submit', e => { e.preventDefault(); submitCode(); });
 $('codeReset').querySelector('a').addEventListener('click', e => {
@@ -218,9 +292,9 @@ if (window.L) {
 }
 
 // 데모 모드 안내
-api('/api/config').then(cfg => {
+const configReady = api('/api/config').then(cfg => {
   const { providers } = cfg;
-  if (!providers) return;
+  if (!providers) return cfg;
   // 접근 코드: 저장된 코드가 맞으면 그대로 쓰고, 없거나 틀리면 입력칸을 보여줍니다.
   if (cfg.locked && cfg.codeOk === false) {
     const hadCode = !!accessCode;
@@ -239,27 +313,38 @@ api('/api/config').then(cfg => {
     $('demoNote').hidden = false;
     $('demoNote').textContent = `🔑 API 키 미등록: ${off.join(', ')} (비교에서 제외)`;
   }
+  return cfg;
 });
 
-// 현재 위치
-function locate() {
-  if (!navigator.geolocation) return;
-  $('gps').disabled = true;
-  navigator.geolocation.getCurrentPosition(pos => {
-    state.me = { name: '현재 위치', x: pos.coords.longitude, y: pos.coords.latitude };
-    state.from = state.me;
-    $('from').value = '';
-    $('from').placeholder = '📍 현재 위치';
-    $('gps').disabled = false;
-    map.setView([state.me.y, state.me.x], 13);
-    updateGo();
-  }, () => {
-    $('gps').disabled = false;
-    $('from').placeholder = '출발지를 검색하세요 (위치 권한 없음)';
-  }, { enableHighAccuracy: true, timeout: 8000 });
+// 현재 위치 (폰 GPS)
+function getPosition() {
+  return new Promise(resolve => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      pos => resolve({ x: pos.coords.longitude, y: pos.coords.latitude, acc: pos.coords.accuracy }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 8000 });
+  });
 }
-$('gps').onclick = locate;
-locate();
+async function locate() {
+  if (!navigator.geolocation) return null;
+  $('gps').disabled = true;
+  const pos = await getPosition();
+  $('gps').disabled = false;
+  if (!pos) {
+    $('from').placeholder = '출발지를 검색하세요 (위치 권한 없음)';
+    return null;
+  }
+  state.me = { name: '현재 위치', ...pos };
+  state.from = state.me;
+  $('from').value = '';
+  $('from').placeholder = '📍 현재 위치';
+  map.setView([state.me.y, state.me.x], 13);
+  updateGo();
+  return state.me;
+}
+$('gps').onclick = () => locate();
+const firstFix = locate();
 
 // 검색 자동완성
 function bindSearch(inputId, suggId, key) {
@@ -267,6 +352,7 @@ function bindSearch(inputId, suggId, key) {
   let timer;
   input.addEventListener('input', () => {
     state[key] = key === 'from' ? (input.value ? null : state.me) : null;
+    if (key === 'to') lastQuery.to = input.value.trim(); // 바로가기 만들 때 쓰는 '내가 친 검색어'
     updateGo();
     clearTimeout(timer);
     const q = input.value.trim();
@@ -415,6 +501,162 @@ function arrival(sec) {
   const d = new Date(Date.now() + sec * 1000);
   return d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
 }
+
+// ───────── 바로가기(위젯) ─────────
+// 아이폰 '단축어' 앱의 위젯(또는 Siri)이 아래 같은 주소를 열면, 지금 위치에서 바로 비교합니다.
+//   /?to=인천대공원&name=공원              → 열 때마다 '내가 쓴 검색어'로 새로 검색해 첫 번째 결과로 비교
+//   /?name=집&lat=37.12345&lng=127.12345   → 내 폰 GPS로 저장한 위치(집·회사 등)로 비교
+// 검색 결과(장소 이름·좌표)는 주소에 넣지 않습니다. 카카오 정책상 API 응답은 저장할 수 없고,
+// 사용자가 직접 쓴 글(검색어·이름)과 단말(폰)에서 얻은 좌표는 저장할 수 있기 때문입니다.
+const shortcut = parseShortcut(location.search);
+
+function parseShortcut(search) {
+  const p = new URLSearchParams(search);
+  const name = (p.get('name') || '').trim().slice(0, 20);
+  if (p.has('lat') || p.has('lng')) {
+    const y = Number(p.get('lat')), x = Number(p.get('lng'));
+    return inKorea(x, y) ? { kind: 'xy', name: name || '저장한 곳', x, y } : { kind: 'bad', name };
+  }
+  const q = (p.get('to') || '').trim().slice(0, 100);
+  return q ? { kind: 'q', q, name } : null;
+}
+function inKorea(x, y) {
+  return Number.isFinite(x) && Number.isFinite(y) && y > 33 && y < 39 && x > 124 && x < 132;
+}
+function distM(a, b) {
+  const rad = d => d * Math.PI / 180;
+  const h = Math.sin(rad(b.y - a.y) / 2) ** 2 +
+    Math.cos(rad(a.y)) * Math.cos(rad(b.y)) * Math.sin(rad(b.x - a.x) / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(h));
+}
+function setScNote(text, bad) {
+  $('scNote').hidden = !text;
+  $('scNote').textContent = text || '';
+  $('scNote').classList.toggle('bad', !!bad);
+}
+
+async function runShortcut(resumed) {
+  const sc = shortcut;
+  if (sc.kind === 'bad') {
+    setScNote('📌 바로가기 주소의 위치 값이 올바르지 않아요.\n바로가기를 다시 만들어 주세요.', true);
+    return;
+  }
+  const head = `📌 바로가기 “${sc.name || sc.q}”`;
+  const waitCode = () => {
+    pendingShortcut = true;
+    setScNote(`${head}\n위에서 접근 코드를 넣으면 바로 비교를 시작해요.`);
+  };
+  if (sc.kind === 'q') lastQuery.to = sc.q;
+  setScNote(`${head}\n현재 위치를 찾는 중…`);
+  if (!resumed) {
+    const cfg = await configReady;
+    if (cfg && cfg.locked && cfg.codeOk === false) return waitCode();
+  }
+  await firstFix;
+
+  let dest, how;
+  if (sc.kind === 'xy') {
+    dest = { name: sc.name, x: sc.x, y: sc.y };
+    how = '저장한 위치로 비교해요.';
+  } else {
+    setScNote(`${head}\n“${sc.q}” 검색 중…`);
+    const near = state.me ? `&x=${state.me.x}&y=${state.me.y}` : '';
+    const res = await api(`/api/search?q=${encodeURIComponent(sc.q)}${near}`);
+    if (res.needCode) return waitCode();
+    const top = !res.error && (res.places || [])[0];
+    if (!top) {
+      $('to').value = sc.q;
+      setScNote(res.error
+        ? `${head}\n검색 오류: ${res.error}`
+        : `${head}\n“${sc.q}” 검색 결과가 없어요. 도착지를 직접 검색하세요.`, true);
+      return;
+    }
+    dest = top; // 이번 화면에서만 쓰고 저장하지 않음
+    how = `“${sc.q}” 첫 번째 검색 결과: ${top.name}\n다른 곳이면 도착지를 다시 검색하세요.`;
+  }
+  state.to = dest;
+  $('to').value = dest.name;
+  updateGo();
+  if (!state.from) {
+    setScNote(`${head}\n현재 위치를 못 가져왔어요.\n출발지를 검색한 뒤 ‘경로 비교하기’를 누르세요.`, true);
+    return;
+  }
+  if (state.from === state.me && distM(state.me, dest) < 100) {
+    setScNote(`${head}\n이미 목적지 근처(100m 이내)에 있어요.`);
+    return;
+  }
+  setScNote(`${head}\n${how}`);
+  await compare();
+}
+
+// 바로가기 주소 만들기
+function scKind() { return document.querySelector('input[name=scKind]:checked').value; }
+function setScMsg(text, bad) {
+  $('scMsg').hidden = !text;
+  $('scMsg').textContent = text || '';
+  $('scMsg').classList.toggle('bad', !!bad);
+}
+function resetScOut() { $('scOut').hidden = true; setScMsg(''); }
+function updateScKind() {
+  const xy = scKind() === 'xy';
+  $('scQBox').hidden = xy;
+  $('scXYBox').hidden = !xy;
+  $('scName').placeholder = xy ? '이름 (예: 집, 회사) — 꼭 넣어 주세요' : '이름 (선택, 예: 단골 빵집)';
+  resetScOut();
+}
+document.querySelectorAll('input[name=scKind]').forEach(r => r.addEventListener('change', updateScKind));
+$('scQuery').addEventListener('input', resetScOut);
+$('scName').addEventListener('input', resetScOut);
+$('scPanel').addEventListener('toggle', () => {
+  if ($('scPanel').open && !$('scQuery').value) $('scQuery').value = lastQuery.to;
+});
+updateScKind();
+
+async function makeShortcut() {
+  const name = $('scName').value.trim();
+  const params = new URLSearchParams();
+  let warn = '';
+  if (scKind() === 'q') {
+    const q = $('scQuery').value.trim();
+    if (!q) { setScMsg('목적지 검색어를 입력하세요.', true); $('scQuery').focus(); return; }
+    params.set('to', q);
+    if (name) params.set('name', name);
+  } else {
+    if (!name) { setScMsg('이름을 입력하세요 (예: 집).', true); $('scName').focus(); return; }
+    $('scMake').disabled = true;
+    setScMsg('현재 위치를 확인하는 중…');
+    const pos = await getPosition();
+    $('scMake').disabled = false;
+    if (!pos) { setScMsg('현재 위치를 가져오지 못했어요.\n위치 권한을 확인하세요.', true); return; }
+    if (!inKorea(pos.x, pos.y)) { setScMsg('국내에 있을 때만 만들 수 있어요.', true); return; }
+    params.set('name', name);
+    params.set('lat', pos.y.toFixed(5));
+    params.set('lng', pos.x.toFixed(5));
+    if (pos.acc > 100) warn = `⚠️ 위치 오차가 커요 (약 ${Math.round(pos.acc)}m).\n실외나 창가에서 다시 만들면 더 정확해요.`;
+  }
+  const url = `${location.origin}/?${params}`;
+  $('scUrl').value = url;
+  $('scTest').href = url;
+  $('scOut').hidden = false;
+  setScMsg(warn || '✅ 주소를 만들었어요.\n아래 순서대로 단축어에 넣으세요.', !!warn);
+}
+$('scMake').onclick = makeShortcut;
+
+$('scCopy').onclick = async () => {
+  const url = $('scUrl').value;
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch { /* 아래 방법으로 */ }
+  if (!ok) {
+    const t = $('scUrl');
+    t.focus(); t.select(); t.setSelectionRange(0, url.length);
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+  }
+  setScMsg(ok
+    ? '✅ 복사했어요.\n단축어 앱의 URL 자리에 붙여넣으세요.'
+    : '복사가 안 되면 위 주소를 길게 눌러 복사하세요.', !ok);
+};
+
+if (shortcut) runShortcut();
 </script>
 </body>
 </html>
